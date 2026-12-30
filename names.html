@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Name List</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><link rel="stylesheet" href="site.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="m-body freeze">
+<div class="m-wrap full page"><h1>Name List</h1>
+<div class="m-bar"><input id="q" placeholder="Search..."><select id="f"><option value="">All Designations</option></select><button class="m-btn red" id="c">Clear Filters</button><button class="m-btn" id="x">Export to Excel</button></div>
+<div class="m-chips" id="n"></div>
+<div class="m-scroll"><table class="m-table zebra"><thead><tr><th data-key="ID">ID</th><th data-key="Name">Name</th><th data-key="Designation">Designation</th><th data-key="Contact">Contact</th><th data-key="Town">Town</th></tr></thead><tbody id="b"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+</div>
+<script src="common.js"></script>
+<script>
+const q=document.getElementById('q'),f=document.getElementById('f'),b=document.getElementById('b');
+let all=[],shown=[];const st={};
+function draw(){
+  const s=q.value.trim().toLowerCase();
+  shown=sorted(all.filter(p=>(!f.value||p.Designation===f.value)&&Object.values(p).join(' ').toLowerCase().includes(s)),st);
+  showCounts(document.getElementById('n'),shown.map(p=>p.Designation));
+  b.innerHTML=shown.map(p=>`<tr class="${/resigned/i.test(p.Name)?'m-res':''}">`+Object.entries(p).map(([k,v])=>`<td class="${k==='Town'?'':'nw'}">${esc(v)}</td>`).join('')+'</tr>').join('')||'<tr><td colspan="5">No records</td></tr>';
+}
+loadData().then(d=>{
+  all=Object.values(d.people).map(p=>({ID:p.id,Name:p.name,Designation:p.designation,Contact:p.contact,Town:[...p.towns].join(', ')}))
+    .sort((a,c)=>a.Name.localeCompare(c.Name));
+  [...new Set(all.map(p=>p.Designation).filter(Boolean))].sort().forEach(v=>f.add(new Option(v,v)));
+  draw();
+}).catch(()=>b.innerHTML='<tr><td colspan="5">CSV file load nahi hui</td></tr>');
+q.oninput=f.onchange=draw;
+document.getElementById('c').onclick=()=>{q.value='';f.value='';draw();};
+sortable([...document.querySelectorAll('th[data-key]')],st,draw);
+document.getElementById('x').onclick=()=>downloadExcel(shown,'Name_List.xlsx');
+</script>
+</body>
+</html>
